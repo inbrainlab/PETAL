@@ -1294,6 +1294,50 @@ def qc_inline(subject_id, ctx_suvr, centiloid, ref_xlsx, wpet_file,
 # FULL PIPELINE PER SUBJECT
 # =============================================
 
+MAKE_FIGURES = True     # --no_figures switches it off
+
+
+def make_amyloid_figure(wpet_file, cere_raw, work_dir, subject_id, ctx_suvr, centiloid,
+                        tracer="fbp", voi_method="klunk"):
+    """One-page amyloid report: SUVR + Centiloid and the voxel-wise SUVR overlay on the MNI template
+    (code/figures/amyloid_report.py + step2_pet_mri_overlay.py).
+
+    SUVR image = wPET / whole-cerebellum mean. The Centiloid pipeline works in MNI space and has no
+    FreeSurfer segmentation, so there are no regional ggseg maps: the report shows the final result.
+    Writes <out>/<ID>/figures/<ID>_report.pdf and <ID>_overlay.pdf. Never raises: the SUVr/Centiloid
+    result is already computed."""
+    try:
+        import nibabel as nib
+        figdir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures"))
+        step2, rep = os.path.join(figdir, "step2_pet_mri_overlay.py"), os.path.join(figdir, "amyloid_report.py")
+        if not (os.path.isfile(step2) and os.path.isfile(rep)):
+            print("    (figure skipped: code/figures/ not found next to code/centiloid/)")
+            return
+        out_dir = os.path.join(work_dir, "figures")
+        os.makedirs(out_dir, exist_ok=True)
+        img = nib.load(wpet_file)
+        suvr_file = os.path.join(out_dir, f"{subject_id}_suvr.nii.gz")
+        nib.save(nib.Nifti1Image(img.get_fdata(dtype="float32") / cere_raw, img.affine), suvr_file)
+        base = [sys.executable, step2, "--t1", MNI_TEMPLATE, "--pet", suvr_file, "--label", "Amyloid",
+                "--vmin", "0.8", "--vmax", "2.2", "--views", "axi,cor,sag"]
+        png = os.path.join(out_dir, f"{subject_id}_overlay.png")
+        pdf = os.path.join(out_dir, f"{subject_id}_overlay.pdf")
+        report = os.path.join(out_dir, f"{subject_id}_report.pdf")
+        tracer_name = {"fbp": "[18F]florbetapir", "pib": "[11C]PiB"}.get(tracer, tracer)
+        steps = [base + ["--no-letters", "--out", png], base + ["--out", pdf],
+                 [sys.executable, rep, "--id", subject_id, "--overlay", png, "--suvr", f"{ctx_suvr:.4f}",
+                  "--centiloid", f"{centiloid:.2f}", "--tracer", tracer_name, "--voi-method", voi_method,
+                  "--out", report]]
+        for cmd in steps:
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode:
+                print(f"    WARNING: the figure failed (results are complete): {r.stderr.strip().splitlines()[-1:]}")
+                return
+        print(f"    Report: {report}")
+    except Exception as e:      # noqa: BLE001
+        print(f"    WARNING: the figure failed (results are complete): {e}")
+
+
 def process_subject(subject_id, base_dir, voi_dir, out_dir, ref_xlsx,
                     skip_dcm2niix=False, skip_coreg=False, skip_spm=False,
                     use_reor=False, auto_reorient=False,
@@ -1503,6 +1547,10 @@ def process_subject(subject_id, base_dir, voi_dir, out_dir, ref_xlsx,
     qc_inline(subject_id, ctx_suvr, centiloid, ref_xlsx=ref_xlsx,
               wpet_file=wpet_file, tracer=tracer, voi_method=voi_method)
 
+    if MAKE_FIGURES:
+        make_amyloid_figure(wpet_file, raw_values["wcb_klunk" if voi_method == "klunk" else "blcere_all"],
+                            work_dir, subject_id, ctx_suvr, centiloid, tracer=tracer, voi_method=voi_method)
+
     return {
         "subject_id":         subject_id,
         "wpet_file":          wpet_file,
@@ -1699,6 +1747,8 @@ def parse_args():
         help="Tracer to process: 'fbp' (Florbetapir, default) or 'pib' (C-11 PiB).\n"
              "Changes: Centiloid calibration, DICOM search folders,\n"
              "and the default output folder (results/ vs results_pib/).")
+    parser.add_argument("--no_figures", action="store_true",
+                        help="Do not draw the SUVR overlay figure at the end of each subject")
     parser.add_argument("--voi_method", choices=["avid", "klunk"], default="klunk",
         help="VOI method: 'avid' (6 cortical VOIs of Joshi 2015) or\n"
              "'klunk' (GAAIN Standard Centiloid VOIs, voi_ctx_2mm + voi_WhlCbl_2mm, default).\n"
@@ -1742,6 +1792,8 @@ def main():
     global CL_SLOPE, CL_INTERCEPT, CL_THRESHOLD_POSITIVE, SUVR_THRESHOLD_POSITIVE
 
     args = parse_args()
+    global MAKE_FIGURES
+    MAKE_FIGURES = not args.no_figures
 
     # ---- Default reorientation method, which depends on the cohort ----
     # The GAAIN DICOMs (--voi_method klunk) come with PET and MRI far apart in world

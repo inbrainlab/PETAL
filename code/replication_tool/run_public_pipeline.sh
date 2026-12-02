@@ -1,6 +1,6 @@
 #!/bin/bash
 # run_public_pipeline.sh -- PET processing for Tau (Flortaucipir, FTP) and FDG.
-# Usage:  bash run_public_pipeline.sh <SUBJECT> [--tracer FTP|FDG] [--rewrite N|0b|all] [--package DIR]
+# Usage:  bash run_public_pipeline.sh <SUBJECT> [--tracer FTP|FDG] [--rewrite N|0b|all] [--package DIR] [--no-figures]
 #
 # Expected layout (PETPIPELINE_BASE, default ~/pet_pipeline):
 #   mri_data/<SUBJECT>/<SUBJECT>_T1.nii[.gz]
@@ -64,6 +64,9 @@ Usage: bash run_public_pipeline.sh <SUBJECT> [--tracer FTP|FDG] [--rewrite N|0b|
                      output of resolve_subjects.py (for example --package resolved) when the
                      shipped data/ carries coded participant ids and yours are the real ADNI
                      or A4 ones, otherwise no subject will be found to compare against.
+  --no-figures       Do not draw the one-page PET report (code/figures/make_report.py) at the
+                     end of the run. It is skipped with a notice if ggseg / shapely are missing
+                     (pip install ggseg shapely nibabel matplotlib).
   --rewrite N        Force STEP N (and everything after it) to re-run, even if
                       its output already exists. See "Resuming from any step"
                       in docs/REPLICATION.md for the full list of step numbers.
@@ -94,6 +97,7 @@ fi
 REWRITE_FROM=999
 REWRITE_0B=0
 TRACER="FTP"
+MAKE_FIGURES=1
 
 shift || true
 while [ $# -gt 0 ]; do
@@ -115,6 +119,10 @@ while [ $# -gt 0 ]; do
                      echo "       folder that CONTAINS data/, e.g. --package resolved (not resolved/data)"; exit 1; }
             PACKAGE_USER_SET=1
             shift 2
+            ;;
+        --no-figures)
+            MAKE_FIGURES=0
+            shift
             ;;
         --tracer)
             TRACER=$(echo "$2" | tr '[:lower:]' '[:upper:]')
@@ -955,3 +963,30 @@ else
     echo "  (skipped) evaluate_subject.py not found next to this script."
 fi
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# ── One-page PET report (figure) ─────────────────────────────────────────────
+# Regional SUVR maps + PET on the T1, from the files written above (code/figures/).
+# Prints a single line and never stops the run: the processing and the comparison are already complete.
+FIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../figures" 2>/dev/null && pwd)"
+if [ "$MAKE_FIGURES" != "1" ]; then
+    :
+elif [ ! -f "$FIG_DIR/make_report.py" ]; then
+    echo "PET report: skipped (code/figures/make_report.py not found)"
+else
+    FIG_PY=""
+    for cand in "$PYTHON" python3; do
+        if "$cand" -c "import ggseg, shapely, nibabel, matplotlib" >/dev/null 2>&1; then FIG_PY="$cand"; break; fi
+    done
+    if [ -z "$FIG_PY" ]; then
+        echo "PET report: skipped (pip install ggseg shapely nibabel matplotlib, then rerun this command)"
+    else
+        FIG_PET="$SUBJECT_DIR/$PET_SUMMED_R"; [ -f "$FIG_PET" ] || FIG_PET="$SUBJECT_DIR/$PET_SUMMED_RAW"
+        if [ "$TRACER" == "FTP" ]; then FIG_TRACER=tau; FIG_EXTRA=(); else FIG_TRACER=fdg; FIG_EXTRA=(--pons-stats "$SUBJECT_DIR/$OUTPUT_BSTEM_CSV"); fi
+        "$FIG_PY" "$FIG_DIR/make_report.py" --quiet --id "$SUBJECT" --tracer "$FIG_TRACER" \
+            --t1 "$SUBJECT_DIR/mri/nu.mgz" --seg "$SUBJECT_DIR/mri/aparc+aseg.mgz" \
+            --segstats "$SUBJECT_DIR/$OUTPUT_CSV" --pet "$FIG_PET" \
+            --outdir "$SUBJECT_DIR/figures_$FIG_TRACER" "${FIG_EXTRA[@]}" \
+            && echo "PET report: $SUBJECT_DIR/figures_$FIG_TRACER/${SUBJECT}_report.pdf" \
+            || echo "PET report: failed (the processing itself is complete)"
+    fi
+fi

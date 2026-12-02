@@ -5,3 +5,6 @@ matplotlib
 nibabel
 openpyxl
 adjustText
+# only for code/figures/ (PET report figures)
+ggseg
+shapely

@@ -405,4 +405,11 @@ sha256sum -c SHA256SUMS.txt
 
 ## License and citation
 
-See `LICENSE` and, once the paper is published, `CITATION.cff`.
+The code in this repository is released under the MIT License (see `LICENSE`): you may use,
+modify and redistribute it, including in published work, provided the copyright notice is kept.
+
+**The licence covers the code only.** It does not extend to the data in `data/`, which derive from
+ADNI and A4/LEARN and remain governed by those studies' own data use agreements, nor to the external
+tools the pipeline calls (FreeSurfer, SPM, FSL), each under its own licence.
+
+Once the paper is published, cite it through `CITATION.cff`.
