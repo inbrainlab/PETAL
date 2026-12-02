@@ -30,16 +30,16 @@ PRESETS = {
 }
 
 
-QUIET = False
+VERBOSE = False
 
 
 def run(cmd):
     cmd = [str(c) for c in cmd]
-    if not QUIET:
+    if VERBOSE:
         print("$", " ".join(cmd))
         subprocess.run(cmd, check=True)
         return
-    res = subprocess.run(cmd, capture_output=True, text=True)      # quiet: show output only if it fails
+    res = subprocess.run(cmd, capture_output=True, text=True)      # default: show the output only if it fails
     if res.returncode:
         sys.stderr.write(res.stdout + res.stderr)
         raise SystemExit(res.returncode)
@@ -63,9 +63,10 @@ def main():
     ap.add_argument("--slices", type=int, nargs=3, metavar=("X", "Y", "Z"))
     ap.add_argument("--outdir", default=".")
     ap.add_argument("--quiet", action="store_true", help="Print nothing unless something fails")
+    ap.add_argument("--verbose", action="store_true", help="Show every step and its output")
     a = ap.parse_args()
-    global QUIET
-    QUIET = a.quiet
+    global VERBOSE
+    VERBOSE = a.verbose and not a.quiet
 
     p = PRESETS[a.tracer]
     vmin = a.vmin if a.vmin is not None else p["vmin"]
@@ -99,8 +100,8 @@ def main():
     if a.centiloid is not None:
         c3 += ["--centiloid", a.centiloid]
     run(c3)
-    if not QUIET:
-        print(f"\nDone: {out('report.pdf')}")
+    if not a.quiet:
+        print(f"Report: {out('report.pdf')}")
 
 
 if __name__ == "__main__":

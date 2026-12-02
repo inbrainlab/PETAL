@@ -12,6 +12,8 @@ Example
 """
 import argparse
 
+import _branding
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.image as mpimg
@@ -31,11 +33,13 @@ def main():
     ap.add_argument("--voi-method", default="", help="e.g. klunk (Standard Centiloid VOIs) or avid")
     ap.add_argument("--reference", default="whole cerebellum")
     ap.add_argument("--out", default="amyloid_report.pdf")
+    _branding.add_argument(ap)
     a = ap.parse_args()
+    logo = _branding.resolve(a.logo)
 
     ov = mpimg.imread(a.overlay)
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": FS, "pdf.fonttype": 42})
-    W, head, res, gap = 174, 15, 20, 5
+    W, head, res, gap = 174, _branding.head_mm(logo), 20, 5
     hc = W * ov.shape[0] / ov.shape[1]
     H = head + res + gap + 5 + hc + 2
     fig = plt.figure(figsize=(W / 25.4, H / 25.4))
@@ -49,6 +53,7 @@ def main():
     hd = axes(0, 0, W, head - 3)
     hd.add_patch(patches.Rectangle((0, 0), 1, 1, fc="0.93", ec="none", transform=hd.transAxes))
     hd.axis("off")
+    _branding.draw(axes, W, head, logo)
     text(2, 1.5, f"Amyloid PET report — {a.id}", fontsize=FS + 2, fontweight="bold")
     voi = {"klunk": "Standard Centiloid VOIs", "avid": "Avid VOIs (Joshi 2015)"}.get(a.voi_method, a.voi_method)
     info = a.tracer + (f"  ·  {voi}" if voi else "") + f"  ·  SUVR reference: {a.reference}"

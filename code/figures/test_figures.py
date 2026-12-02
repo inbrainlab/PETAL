@@ -224,6 +224,39 @@ def run_tracer(tracer, work):
     return errors, out
 
 
+def check_mirror():
+    """The numbers of panel a must sit at mirrored places on the two hemispheres, in the same kind of view
+    (lateral or medial). Also checks that every numbered region has its piece drawn on both hemispheres."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import step3_report as s3
+    errors = []
+
+    def outline_box(name):
+        q = max(s3._polys(s3.read("dk", name)), key=lambda q: q.area)
+        return q.bounds                                        # xmin, ymin, xmax, ymax
+
+    box = {n: outline_box(n) for n in ("lateral_left", "medial_left", "lateral_right", "medial_right")}
+    for i, (k, name, (dx, dy)) in enumerate(s3.CORTICAL, 1):
+        pos = {}
+        for hemi, sx in (("left", 1), ("right", -1)):
+            x0, y0 = s3.label_point(s3.read("dk", f"{k}_{hemi}"))
+            view = "lateral" if x0 < s3.MEDIAL_X else "medial"
+            b = box[f"{view}_{hemi}"]
+            x, y = x0 + sx * dx, y0 + dy
+            pos[hemi] = (view, (x - b[0]) / (b[2] - b[0]), (y - b[1]) / (b[3] - b[1]))
+        (vl, ul, wl), (vr, ur, wr) = pos["left"], pos["right"]
+        if vl != vr:
+            errors.append(f"number {i} ({name}): left hemisphere in the {vl} view, right hemisphere in the {vr} view")
+        elif abs(ul - (1 - ur)) > 0.15 or abs(wl - wr) > 0.15:
+            errors.append(f"number {i} ({name}): not mirrored (left u={ul:.2f} v={wl:.2f}, right u={ur:.2f} v={wr:.2f})")
+    # every numbered region must have a piece in the lateral or medial views of both hemispheres
+    for k, name, _ in s3.CORTICAL:
+        for hemi in ("left", "right"):
+            if not s3._polys(s3.read("dk", f"{k}_{hemi}")):
+                errors.append(f"{name}: nothing drawn for the {hemi} hemisphere")
+    return errors
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tracer", choices=["tau", "fdg", "amyloid"], help="Only this tracer (default: all)")
@@ -231,6 +264,12 @@ def main():
     a = ap.parse_args()
     work = a.keep or tempfile.mkdtemp(prefix="figtest_")
     ok = True
+    print("[mirror]")
+    errors = check_mirror()
+    for e in errors:
+        print("  FAIL:", e)
+    ok &= not errors
+    print("  PASS" if not errors else "  FAILED", "(numbers of panel a are mirrored between hemispheres)")
     for tracer in ([a.tracer] if a.tracer else ["tau", "fdg", "amyloid"]):
         print(f"[{tracer}]")
         errors, out = run_tracer(tracer, work)

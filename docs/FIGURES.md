@@ -46,7 +46,8 @@ python3 code/figures/test_figures.py --keep figures_test
 
 Builds a synthetic brain with known SUVR per region for each tracer, runs the three steps and checks that the
 SUVR recovered from the tables equals the planted one, that the reference region has SUVR 1.0 and that the
-PDFs are written. Expected last line: `ALL TESTS PASSED`. Use `--tracer tau|fdg|amyloid` for a single tracer.
+PDFs are written. It also checks that the numbers of panel a sit at mirrored places on the left and right
+hemispheres. Expected last line: `ALL TESTS PASSED`. Use `--tracer tau|fdg|amyloid` for a single tracer.
 
 ## Run on a pipeline subject
 
@@ -89,3 +90,14 @@ Outputs in `--outdir`: `<id>_report.pdf` (the report), `<id>_overlay.pdf` / `.pn
 * Step 2 draws the whole brain (CSF excluded), lightly smoothed (`--smooth-mm`, default 2) and semi-transparent
   (`--alpha`, default 0.6) with the `turbo` colour map (blue = low, red = high). Hide low values with `--thr`,
   or change the colour map with `--cmap`, by running `step2_pet_mri_overlay.py` directly.
+* The `ggseg` 0.1 data stores the large medial piece of the left superior frontal gyrus inside `superiorparietal_left`.
+  `step3_report.py` moves it back (`_dk_fix`), so region 2 has the colour and the number of its own value, mirrored
+  with respect to the right hemisphere. The fix does nothing if a newer `ggseg` has the data correct.
+* The PETAL logo in the header is drawn by the report scripts themselves
+  (`code/figures/_branding.py`), from `docs/assets/PETAL_logo.jpeg`, so a report comes out branded
+  without anyone retouching the PDF. The header band grows from 15 mm to 24 mm to hold it. Use
+  `--logo <file>` for a different image, or `--logo ''` for the original header with none; if the
+  file is missing the logo is skipped and the header keeps its plain height, so the scripts still
+  run in a checkout without `docs/`.
+* `make_report.py` prints one line (`Report: <path>`). `--verbose` shows every step, `--quiet` prints nothing
+  unless something fails (what `run_public_pipeline.sh` uses).

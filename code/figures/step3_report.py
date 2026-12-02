@@ -23,7 +23,10 @@ Requirements: pip install ggseg matplotlib shapely nibabel
 import argparse
 import json
 import os.path as op
+import re
 from glob import glob
+
+import _branding
 
 import matplotlib
 matplotlib.use("Agg")
@@ -70,21 +73,51 @@ SUB_SIDE = {"Putamen": "Right", "Pallidum": "Left", "Hippocampus": "Left", "Amyg
 SUB_LEADER = {"Caudate": (70, -45), "Putamen": (190, -40), "Pallidum": (-200, -40)}
 
 
+MEDIAL_X = 790      # in the "dk" drawing the lateral views end at x ~ 775 and the medial ones start at x ~ 800
+
+
+def _polys(path_str):
+    """Closed polygons of an SVG path string (curves flattened, closing vertex dropped), as shapely polygons."""
+    codes, verts = _svg_parse_(path_str)
+    out = []
+    for p in Path(verts, codes).to_polygons(closed_only=True):
+        if len(p) >= 3:
+            q = Polygon(p).buffer(0)
+            if not q.is_empty:
+                out.append(q)
+    return out
+
+
+def _dk_fix():
+    """ggseg 0.1 data error: the large MEDIAL piece of the LEFT superior frontal gyrus is stored inside
+    superiorparietal_left (on the right hemisphere it is in superiorfrontal_right). Without this fix region 2
+    is coloured with the superior parietal value (or grey) and its number lands on the small lateral strip on
+    the left but on the medial surface on the right. Move the piece back. Does nothing if the data is correct."""
+    sf = open(op.join(GG, "dk", "superiorfrontal_left")).read()
+    sp = open(op.join(GG, "dk", "superiorparietal_left")).read()
+    if any(q.centroid.x > MEDIAL_X for q in _polys(sf)):
+        return sf, sp
+    keep, move = [], []
+    for sub in re.findall(r"M[^M]*", sp):
+        big = [q for q in _polys(sub) if q.centroid.x > MEDIAL_X and q.area > 10000]
+        (move if big else keep).append(sub.strip())
+    return (sf.strip() + " " + " ".join(move)).strip(), " ".join(keep)
+
+
+_FIX = {}
+
+
 def read(atlas, name):
+    if atlas == "dk" and name in ("superiorfrontal_left", "superiorparietal_left"):
+        if not _FIX:
+            _FIX["superiorfrontal_left"], _FIX["superiorparietal_left"] = _dk_fix()
+        return _FIX[name]
     return open(op.join(GG, atlas, name)).read()
 
 
 def label_point(path_str):
-    codes, verts = _svg_parse_(path_str)
-    best, area = None, 0
-    starts = np.where(codes == Path.MOVETO)[0].tolist() + [len(codes)]
-    for a, b in zip(starts[:-1], starts[1:]):
-        if b - a < 3:
-            continue
-        p = Polygon(verts[a:b]).buffer(0)
-        if p.area > area:
-            best, area = p, p.area
-    pt = best.representative_point()
+    """Point inside the largest piece of a region (the same piece on both hemispheres)."""
+    pt = max(_polys(path_str), key=lambda q: q.area).representative_point()
     return pt.x, pt.y
 
 
@@ -130,7 +163,9 @@ def main():
     ap.add_argument("--vmin", type=float, default=1.0)
     ap.add_argument("--vmax", type=float, default=3.0)
     ap.add_argument("--out", default="informe.pdf")
+    _branding.add_argument(ap)
     a = ap.parse_args()
+    logo = _branding.resolve(a.logo)
 
     norm = matplotlib.colors.Normalize(a.vmin, a.vmax)
     dk = json.load(open(a.dk))
@@ -141,7 +176,7 @@ def main():
     W = 174
     left_w = 104                                   # column of maps (a, b)
     tab_x = left_w + 15                            # column of the table (d)
-    head = 15
+    head = _branding.head_mm(logo)
     ha = left_w * 0.62
     hb = left_w * 0.40
     hc = W * ov.shape[0] / ov.shape[1]
@@ -159,6 +194,7 @@ def main():
     hd = axes(0, 0, W, head - 3)
     hd.add_patch(patches.Rectangle((0, 0), 1, 1, fc="0.93", ec="none", transform=hd.transAxes))
     hd.axis("off")
+    _branding.draw(axes, W, head, logo)
     text(2, 1.5, f"PET report — {a.id}", fontsize=FS + 2, fontweight="bold")
     info = f"{a.tracer}" + (f"  ·  {a.dataset}" if a.dataset else "") + f"  ·  SUVR reference: {a.reference}"
     text(2, 7, info, fontsize=FS)
@@ -167,7 +203,8 @@ def main():
         summ.append(f"Cortical SUVR  {a.ctx_suvr:.2f}")
     if a.centiloid is not None:
         summ.append(f"Centiloid  {a.centiloid:.1f}")
-    text(W - 2, 4.2, "      ".join(summ), fontsize=FS + 1, fontweight="bold", ha="right")
+    text(W - 2 - _branding.reserved_mm(logo), 4.2, "      ".join(summ),
+         fontsize=FS + 1, fontweight="bold", ha="right")
 
     # --- a: cortex
     y = head
