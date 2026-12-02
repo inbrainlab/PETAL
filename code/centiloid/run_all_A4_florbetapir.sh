@@ -75,8 +75,8 @@ fi
 if [ ${#SUBJECT_IDS[@]} -eq 0 ]; then
     echo "ERROR: no subject folders found in $A4_DATA_DIR"
     echo "Each subject needs its own folder there, holding that subject's T1 and PET, e.g.:"
-    echo "  $A4_DATA_DIR/B10693248/B10693248_t1.nii"
-    echo "  $A4_DATA_DIR/B10693248/B10693248_pet.nii"
+    echo "  $A4_DATA_DIR/B99999999/B99999999_t1.nii"
+    echo "  $A4_DATA_DIR/B99999999/B99999999_pet.nii"
     echo "Note this is the INPUT folder: results are written separately to $A4_OUT_DIR."
     exit 1
 fi

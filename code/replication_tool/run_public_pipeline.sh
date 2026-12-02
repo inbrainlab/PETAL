@@ -82,7 +82,7 @@ of this script for their defaults): PETPIPELINE_BASE, MRI_DATA_DIR, PYTHON,
 PUBLIC_PACKAGE, FS_LUT, FSROI_LIST, MCR_DIR, RECON_METHOD, OPENMP_THREADS.
 
 Example:
-  bash run_public_pipeline.sh 011_S_4912 --tracer FDG
+  bash run_public_pipeline.sh 999_S_9999 --tracer FDG
 USAGE
 }
 

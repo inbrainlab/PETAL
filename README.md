@@ -183,7 +183,7 @@ in from elsewhere -- only the output files matter.
 
 **This section is for GAAIN-style data** -- numeric subject IDs (6 digits, e.g. `105858`) under
 `Elder_subject_florbetapir/` / `Young_Control_florbetapir/`, the layout `--all` below auto-discovers. If
-your subject IDs are alphanumeric (A4-style, e.g. `B10693248`), skip straight to
+your subject IDs are alphanumeric (A4-style, e.g. `B99999999`), skip straight to
 [Centiloid for the A4 cohort](#centiloid-for-the-a4-cohort-alphanumeric-ids-already-nifti) below instead --
 `--all` will not find them (it only recognizes 6-digit numeric IDs) and will report "0 subjects".
 
@@ -296,7 +296,7 @@ the T1 and PET directly from each subject's own folder under `A4_DATA_DIR` (the 
 had multiple frames -- not split into separate frame files).
 
 **The files must be renamed to exactly `<SUBJECT_ID>_t1.nii` and `<SUBJECT_ID>_pet.nii` -- the original
-filenames from an A4/ADNI download (e.g. `A4_B10693248_MR_T1__GradWarp_DeFaced_Br_..._I1363261.nii`) will
+filenames from an A4/ADNI download (e.g. `A4_B99999999_MR_T1__GradWarp_DeFaced_Br_..._I9999999.nii`) will
 not be found and the run will fail with "T1 not found".** Rename them yourself before running:
 
 ```bash

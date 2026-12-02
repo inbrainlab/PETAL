@@ -142,11 +142,21 @@ shows up once the full runtime, not just a partial install, is in place).
 python3 -m venv ~/.venv_pet_pipeline
 ~/.venv_pet_pipeline/bin/pip install --upgrade pip
 ~/.venv_pet_pipeline/bin/pip install nibabel numpy pandas scipy matplotlib openpyxl
+
+# PET report figures (code/figures/) and the cohort NRMSE plot
+~/.venv_pet_pipeline/bin/pip install ggseg shapely adjustText
 ```
+
+Or install everything at once with `~/.venv_pet_pipeline/bin/pip install -r requirements.txt`.
 
 The pipeline utilizes a dedicated virtual environment located at `~/.venv_pet_pipeline`. Installing all
 dependencies (`nibabel`, `numpy`, `pandas`, `scipy`, `matplotlib`, and `openpyxl`) in one go ensures full
 support across Tau, FDG, and Centiloid modules.
+
+The second line is only needed for the figures: `ggseg` and `shapely` draw the regional brain maps of the
+one-page PET report (see [FIGURES.md](FIGURES.md)), and `adjustText` lays out the labels of the cohort NRMSE
+plot (`code/tau_fdg/nrmse_cohort.py`). Without them the pipeline still runs end to end and the report is
+skipped with a notice, or you can skip it yourself with `--no-figures`.
 
 **Automatic Environment Routing.** You never need to manually activate the virtual environment. Pipeline
 wrappers (`run_public_pipeline.sh`, `check_install.sh`) and standalone Python scripts
