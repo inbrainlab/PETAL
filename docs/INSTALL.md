@@ -397,8 +397,9 @@ Once `mri_data/` has more than one subject, use `code/replication_tool/run_cohor
 `PETPIPELINE_BASE/logs/<SUBJECT>.log`:
 
 ```bash
-nohup bash code/replication_tool/run_cohort.sh [--tracer FTP|FDG] [--rewrite N|0b|all] > logs/cohort.out 2>&1 &
-tail -f logs/cohort.out
+mkdir -p pet_pipeline/logs   # the shell opens the redirect below before the script runs, so this must exist first
+nohup bash code/replication_tool/run_cohort.sh [--tracer FTP|FDG] [--rewrite N|0b|all] > pet_pipeline/logs/cohort.out 2>&1 &
+tail -f pet_pipeline/logs/cohort.out
 ```
 
 Any arguments given to `run_cohort.sh` (for example `--tracer FDG`) are forwarded as-is to
