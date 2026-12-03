@@ -8,18 +8,27 @@ default method, `RECON_METHOD=freesurfer`). The GPU/FastSurfer path
 (`RECON_METHOD=fastsurfer`) is optional — skip it if you only plan to
 use classic FreeSurfer.
 
-The working directory used throughout this guide, `~/Downloads/pet_pipeline/`, is
-just an example (set by the `PETPIPELINE_BASE` variable at the top of
-the script) — use whatever path you prefer, as long as it matches what
-`PETPIPELINE_BASE` points to.
+The working directory used throughout this guide is the `pet_pipeline/` folder that comes inside this
+repository (`<repository>/pet_pipeline/`). It is the default of `PETPIPELINE_BASE`, so the scripts find it
+without any setting. The commands below write `$PETPIPELINE_BASE` for it. Define it once in every terminal
+you use for this guide, from the folder where you unzipped the repository (the one that contains `code/` and
+`docs/`):
+
+```bash
+export PETPIPELINE_BASE="$PWD/pet_pipeline"
+```
+
+This is the same folder the scripts use by default, so it only makes the commands of this guide work when you
+copy and paste them. If you prefer another folder, export that path instead (the scripts read the same
+variable).
 
 **If you install anything below at a different path than shown here,
 this is where to change it in the code:**
 
 | What | Default in this guide | Edit this variable, in this file |
 |---|---|---|
-| Working directory | `~/Downloads/pet_pipeline/` (this is the default -- no edit needed if you download the repo and run it from `~/Downloads`) | `PETPIPELINE_BASE` — `code/replication_tool/run_public_pipeline.sh` line 32 |
-| FreeSurfer license | `~/Downloads/pet_pipeline/fs_license/.license` | `FS_LICENSE_DIR` — `code/replication_tool/run_public_pipeline.sh` line 35 (derives from `PETPIPELINE_BASE` by default) |
+| Working directory | `<repository>/pet_pipeline/` (this is the default -- no edit needed) | `PETPIPELINE_BASE` — `code/replication_tool/run_public_pipeline.sh` line 32 |
+| FreeSurfer license | `$PETPIPELINE_BASE/fs_license/.license` | `FS_LICENSE_DIR` — `code/replication_tool/run_public_pipeline.sh` line 35 (derives from `PETPIPELINE_BASE` by default) |
 | Matlab Compiled Runtime (MCR v97) | `$PETPIPELINE_BASE/MCRv97` | `MCR_DIR` in `code/replication_tool/run_public_pipeline.sh` (configuration block, next to `PETPIPELINE_BASE`/`FS_LICENSE_DIR`), defaults to `$PETPIPELINE_BASE/MCRv97` and can be overridden by exporting `MCR_DIR` |
 | Python virtualenv | `~/.venv_pet_pipeline` | `PYTHON` — `code/replication_tool/run_public_pipeline.sh` line 38 |
 | Subject data folder | `$PETPIPELINE_BASE/mri_data` | `MRI_DATA_DIR` — `code/replication_tool/run_public_pipeline.sh` line 33 (or export the `MRI_DATA_DIR` environment variable instead of editing the script) |
@@ -82,9 +91,9 @@ Request a free license at
 https://surfer.nmr.mgh.harvard.edu/registration.html, then save it as:
 
 ```bash
-mkdir -p ~/Downloads/pet_pipeline/fs_license
+mkdir -p $PETPIPELINE_BASE/fs_license
 # paste the license content you received into this file:
-nano ~/Downloads/pet_pipeline/fs_license/.license
+nano $PETPIPELINE_BASE/fs_license/.license
 ```
 
 The script checks for this exact path and hard-fails if it is missing.
@@ -104,32 +113,31 @@ directly in that folder. If you install straight into
 deep, at `$PETPIPELINE_BASE/MCRv97/v97/...`, and FreeSurfer's Docker image
 will fail to find the runtime (or fail with a `libmwmclmcrrt.so.9.7`
 error if a previous, partial install already left some files directly in
-that path). Install into a temporary folder instead, then move the `v97`
-subfolder up into place with the exact name `MCRv97`.
+that path). Install into a temporary folder instead, then copy the contents of the `v97`
+subfolder into `MCRv97` (the repository ships that folder, empty, inside `pet_pipeline/`).
 
 MathWorks ships the MCR installer as a zip; once you download and extract it (into `~/Downloads`, like everything
 else in this guide), the installer binary ends up somewhere like
 `~/Downloads/MATLAB_Runtime_R2019b_Update_*_glnxa64/install` (the exact folder name depends on the file you
 downloaded). Run it from there:
 
-These commands use the literal default path (`~/Downloads/pet_pipeline`, matching this guide); if you set
-`PETPIPELINE_BASE` to something else, replace it accordingly -- `$PETPIPELINE_BASE` is a variable read inside
-`run_public_pipeline.sh`/`check_install.sh`, it is not set in your shell:
+These commands use `$PETPIPELINE_BASE`, which you defined at the top of this guide. A new terminal does not
+have it: run the `export PETPIPELINE_BASE=...` line from the top again first.
 
 ```bash
 cd ~/Downloads/MATLAB_Runtime_R2019b_Update_*_glnxa64   # go to the folder where you extracted the installer (the * matches whatever update number you downloaded; must match exactly one folder)
 ./install -mode silent -agreeToLicense yes -destinationFolder ~/mcr_install_tmp   # run the installer into a temporary folder, never straight into the final MCRv97 path
-mv ~/mcr_install_tmp/v97 ~/Downloads/pet_pipeline/MCRv97   # move the installer's own v97 subfolder up, renaming it to the final MCRv97 path
-rmdir ~/mcr_install_tmp   # remove the now-empty temporary folder
+rsync -a ~/mcr_install_tmp/v97/ "$PETPIPELINE_BASE/MCRv97/"   # copy the contents of the installer's own v97 subfolder into the MCRv97 folder the repository already ships (the trailing slashes matter: they copy the contents, not the folder itself, and unlike "mv *" they include hidden files)
+rm -rf ~/mcr_install_tmp   # remove the temporary folder
 ```
 
-Confirm the runtime lands directly at `~/Downloads/pet_pipeline/MCRv97` (FreeSurfer's
+Confirm the runtime lands directly at `$PETPIPELINE_BASE/MCRv97` (FreeSurfer's
 Docker image expects that exact path — it is hardcoded in the script,
 see the table above, and derives from `PETPIPELINE_BASE`):
 
 ```bash
-ls ~/Downloads/pet_pipeline/MCRv97/bin/glnxa64/libmwlaunchermain.so
-ls ~/Downloads/pet_pipeline/MCRv97/runtime/glnxa64/libmwmclmcrrt.so.9.7
+ls $PETPIPELINE_BASE/MCRv97/bin/glnxa64/libmwlaunchermain.so
+ls $PETPIPELINE_BASE/MCRv97/runtime/glnxa64/libmwmclmcrrt.so.9.7
 ```
 
 Both files must exist, or `segmentBS.sh` will fail (the second one only
@@ -159,10 +167,15 @@ plot (`code/tau_fdg/nrmse_cohort.py`). Without them the pipeline still runs end 
 skipped with a notice, or you can skip it yourself with `--no-figures`.
 
 **Automatic Environment Routing.** You never need to manually activate the virtual environment. Pipeline
-wrappers (`run_public_pipeline.sh`, `check_install.sh`) and standalone Python scripts
-(`centiloid_pipeline_tracers.py`, `klunk_gaain_validation_plot.py`, `compare_bilateral.py`,
-`compare_with_published.py`) automatically detect `~/.venv_pet_pipeline/bin/python3` and self-launch under it
-if invoked with plain `python3`.
+wrappers (`run_public_pipeline.sh`, `check_install.sh`, `check_install_centiloid.sh`) and the standalone
+Python scripts that are meant to be launched by hand (`centiloid_pipeline_tracers.py`,
+`klunk_gaain_validation_plot.py`, `compare_bilateral.py`, `compare_with_published.py`) automatically detect
+`~/.venv_pet_pipeline/bin/python3` and self-launch under it if invoked with plain `python3`.
+
+The remaining Python scripts (`evaluate_subject.py`, `nrmse_cohort.py` and the other helpers under
+`code/`) do not route themselves, because the wrappers above already call them with the virtualenv's
+interpreter. If you run one of them directly, call it with that interpreter:
+`~/.venv_pet_pipeline/bin/python3 code/replication_tool/evaluate_subject.py ...`
 
 If you used a different virtualenv path, export `PYTHON` to point at its `python3` and the same routing uses
 that instead:
@@ -178,14 +191,14 @@ scheme (don't mix them within the same subject folder):
 
 ```
 # A4 convention (subject IDs like B99999999)
-~/Downloads/pet_pipeline/mri_data/B99999999/B99999999_T1.nii
-~/Downloads/pet_pipeline/mri_data/B99999999/A4_B99999999_MR_Flortaucipir_Br_*.nii   # FTP
-~/Downloads/pet_pipeline/mri_data/B99999999/A4_B99999999_MR_FDG_Br_*.nii            # FDG
+$PETPIPELINE_BASE/mri_data/B99999999/B99999999_T1.nii
+$PETPIPELINE_BASE/mri_data/B99999999/A4_B99999999_MR_Flortaucipir_Br_*.nii   # FTP
+$PETPIPELINE_BASE/mri_data/B99999999/A4_B99999999_MR_FDG_Br_*.nii            # FDG
 
 # ADNI convention (subject IDs like 999_S_9999, with the ADNI Image ID)
-~/Downloads/pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_T1.nii
-~/Downloads/pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_FTP.nii             # or _AV1451.nii
-~/Downloads/pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_FDG.nii
+$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_T1.nii
+$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_FTP.nii             # or _AV1451.nii
+$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_FDG.nii
 ```
 
 If your files use neither naming, set `PET_GLOB_FTP`/`PET_GLOB_FDG` to
@@ -235,7 +248,7 @@ the rest are printed so you can review them by hand:
 
 ```bash
 python3 code/dicom_to_nifti/dicom_to_nifti.py --indir ~/Downloads/adni_download \
-    --outdir ~/Downloads/pet_pipeline_raw --rename ~/Downloads/pet_pipeline/mri_data
+    --outdir ~/Downloads/pet_pipeline_raw --rename $PETPIPELINE_BASE/mri_data
 ```
 
 ## 8. SPM (only needed for Centiloid/amyloid)
@@ -256,12 +269,12 @@ runtime must be R2022b). This is a different runtime from the MCR v97 of section
 while installing (about 4 GB once the zips are deleted), and no root access.
 
 ```bash
-mkdir -p ~/Downloads/pet_pipeline/spm12_standalone/MATLAB_Runtime && cd ~/Downloads/pet_pipeline/spm12_standalone
+mkdir -p $PETPIPELINE_BASE/spm12_standalone/MATLAB_Runtime && cd $PETPIPELINE_BASE/spm12_standalone
 
 # 1. MATLAB Runtime R2022b (3.9 GB download) -> installed into MATLAB_Runtime/R2022b
 wget -c https://ssd.mathworks.com/supportfiles/downloads/R2022b/Release/10/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2022b_Update_10_glnxa64.zip
 unzip -q MATLAB_Runtime_R2022b_Update_10_glnxa64.zip -d mcr_installer
-(cd mcr_installer && ./install -mode silent -agreeToLicense yes -destinationFolder ~/Downloads/pet_pipeline/spm12_standalone/MATLAB_Runtime)
+(cd mcr_installer && ./install -mode silent -agreeToLicense yes -destinationFolder $PETPIPELINE_BASE/spm12_standalone/MATLAB_Runtime)
 
 # 2. SPM12 standalone r7771 for R2022b -> launcher lands directly in spm12_standalone/
 wget -c https://www.fil.ion.ucl.ac.uk/spm/download/restricted/utopia/spm12/spm12_r7771_Linux_R2022b.zip
@@ -276,7 +289,7 @@ The silent installer prints nothing for 5-10 minutes; that is normal. Check it w
 SPM's archive and takes 1-2 minutes; later runs start in seconds):
 
 ```bash
-cd ~/Downloads/pet_pipeline/spm12_standalone
+cd $PETPIPELINE_BASE/spm12_standalone
 ./run_spm12.sh MATLAB_Runtime/R2022b eval "disp(spm('Ver'))"     # prints: SPM12
 ```
 

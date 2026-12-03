@@ -72,7 +72,7 @@ import matplotlib.pyplot as plt
 # CONFIGURATION
 # =============================================
 # BASE_DIR is read from the CENTILOID_BASE_DIR environment variable and defaults to
-# PETPIPELINE_BASE/centiloid_input (PETPIPELINE_BASE defaults to ~/Downloads/pet_pipeline). The data
+# PETPIPELINE_BASE/centiloid_input (PETPIPELINE_BASE defaults to this repository's own pet_pipeline/ folder). The data
 # layout (VOIs_2mm/, VOIs_klunk/, the reference xlsx) is expected under BASE_DIR.
 #
 # MATLAB_BIN / SPM12_PATH / MNI_TEMPLATE are machine specific (they depend
