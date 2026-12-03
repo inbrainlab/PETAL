@@ -229,6 +229,15 @@ def rename_for_pipeline(outdir, mri_data, overwrite=False):
     dcm2niix-named original is moved, not copied, so only the renamed file is left behind. If a subject
     has more than one file of the same scan type, the one with the earliest scan date (the first part of
     the file name, see scan_date_of()) is used; the rest are left as-is under outdir/ for manual review."""
+    # The rename target must already exist. os.makedirs() would happily create it, which silently
+    # builds a second, parallel pet_pipeline/mri_data/ when this script is run from the wrong folder
+    # (docs/INSTALL.md section 7 passes a path relative to the repository folder) -- and nothing would
+    # tell the user until the pipeline later looks for the subjects in the repository's own folder.
+    if not os.path.isdir(mri_data):
+        sys.exit(f"ERROR: the --rename folder does not exist: {mri_data}\n"
+                 f"       If you passed a relative path, you are probably not in the repository folder\n"
+                 f"       (the one holding code/ and docs/). Otherwise create the folder first.")
+
     by_subject_type = {}
     for root, _, files in os.walk(outdir):
         for f in files:

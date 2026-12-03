@@ -95,9 +95,9 @@ Request a free license at
 https://surfer.nmr.mgh.harvard.edu/registration.html, then save it as:
 
 ```bash
-mkdir -p pet_pipeline/fs_license
-# paste the license content you received into this file:
-nano pet_pipeline/fs_license/.license
+# the pet_pipeline/fs_license/ folder already comes with the repository, so there is nothing to create:
+# if nano says the directory does not exist, you are in the wrong folder (see the top of this guide)
+nano pet_pipeline/fs_license/.license   # paste the license content you received into this file
 ```
 
 The script checks for this exact path and hard-fails if it is missing.
@@ -275,8 +275,9 @@ while installing (about 4 GB once the zips are deleted), and no root access.
 # in the wrong folder, and your shell is left where it started, in the repository folder.
 ( set -e
 
-  mkdir -p pet_pipeline/spm12_standalone/MATLAB_Runtime
-  cd pet_pipeline/spm12_standalone
+  cd pet_pipeline                       # fails here, before anything is created, if you are in the wrong folder
+  mkdir -p spm12_standalone/MATLAB_Runtime
+  cd spm12_standalone
 
   # 1. MATLAB Runtime R2022b (3.9 GB download) -> installed into MATLAB_Runtime/R2022b
   wget -c https://ssd.mathworks.com/supportfiles/downloads/R2022b/Release/10/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2022b_Update_10_glnxa64.zip
@@ -397,7 +398,7 @@ Once `mri_data/` has more than one subject, use `code/replication_tool/run_cohor
 `PETPIPELINE_BASE/logs/<SUBJECT>.log`:
 
 ```bash
-mkdir -p pet_pipeline/logs   # the shell opens the redirect below before the script runs, so this must exist first
+(cd pet_pipeline && mkdir -p logs)   # the shell opens the redirect below before the script runs, so this must exist first
 nohup bash code/replication_tool/run_cohort.sh [--tracer FTP|FDG] [--rewrite N|0b|all] > pet_pipeline/logs/cohort.out 2>&1 &
 tail -f pet_pipeline/logs/cohort.out
 ```
