@@ -9,9 +9,22 @@ default method, `RECON_METHOD=freesurfer`). The GPU/FastSurfer path
 use classic FreeSurfer.
 
 The working directory used throughout this guide is the `pet_pipeline/` folder that comes inside this
-repository. It is the default of `PETPIPELINE_BASE`, so the scripts find it without any setting. **Run every
-command of this guide from the folder where you unzipped the repository** (the one that contains `code/` and
-`docs/`); the paths below are relative to it, so there is nothing to define or export.
+repository. It is the default of `PETPIPELINE_BASE`, so the scripts find it without any setting, and there is
+nothing to define or export.
+
+**Every command of this guide is relative to the folder where you unzipped the repository** (the one that
+contains `code/` and `docs/`). Go there first, and check that you are really there before anything else:
+
+```bash
+cd /path/where/you/unzipped/the/repository
+ls code/replication_tool/run_public_pipeline.sh    # must print the path; if it errors, you are in the wrong folder
+```
+
+Do not skip that check. If you run the steps below from somewhere else, most of them will **not** fail: the
+`mkdir -p` commands simply create a second, parallel `pet_pipeline/` folder where you are standing, the license
+and the 4 GB runtime land in it, and every verification in this guide passes. Nothing would tell you anything
+is wrong until the pipeline itself cannot find them, at the very end. Each new terminal starts in your home
+folder, so run the `cd` again every time you come back to this guide.
 
 **If you install anything below at a different path than shown here,
 this is where to change it in the code:**
