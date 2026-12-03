@@ -9,18 +9,9 @@ default method, `RECON_METHOD=freesurfer`). The GPU/FastSurfer path
 use classic FreeSurfer.
 
 The working directory used throughout this guide is the `pet_pipeline/` folder that comes inside this
-repository (`<repository>/pet_pipeline/`). It is the default of `PETPIPELINE_BASE`, so the scripts find it
-without any setting. The commands below write `$PETPIPELINE_BASE` for it. Define it once in every terminal
-you use for this guide, from the folder where you unzipped the repository (the one that contains `code/` and
-`docs/`):
-
-```bash
-export PETPIPELINE_BASE="$PWD/pet_pipeline"
-```
-
-This is the same folder the scripts use by default, so it only makes the commands of this guide work when you
-copy and paste them. If you prefer another folder, export that path instead (the scripts read the same
-variable).
+repository. It is the default of `PETPIPELINE_BASE`, so the scripts find it without any setting. **Run every
+command of this guide from the folder where you unzipped the repository** (the one that contains `code/` and
+`docs/`); the paths below are relative to it, so there is nothing to define or export.
 
 **If you install anything below at a different path than shown here,
 this is where to change it in the code:**
@@ -91,9 +82,9 @@ Request a free license at
 https://surfer.nmr.mgh.harvard.edu/registration.html, then save it as:
 
 ```bash
-mkdir -p $PETPIPELINE_BASE/fs_license
+mkdir -p pet_pipeline/fs_license
 # paste the license content you received into this file:
-nano $PETPIPELINE_BASE/fs_license/.license
+nano pet_pipeline/fs_license/.license
 ```
 
 The script checks for this exact path and hard-fails if it is missing.
@@ -121,23 +112,21 @@ else in this guide), the installer binary ends up somewhere like
 `~/Downloads/MATLAB_Runtime_R2019b_Update_*_glnxa64/install` (the exact folder name depends on the file you
 downloaded). Run it from there:
 
-These commands use `$PETPIPELINE_BASE`, which you defined at the top of this guide. A new terminal does not
-have it: run the `export PETPIPELINE_BASE=...` line from the top again first.
+Run these from the repository folder; the installer itself is started from a subshell, so you stay there.
 
 ```bash
-cd ~/Downloads/MATLAB_Runtime_R2019b_Update_*_glnxa64   # go to the folder where you extracted the installer (the * matches whatever update number you downloaded; must match exactly one folder)
-./install -mode silent -agreeToLicense yes -destinationFolder ~/mcr_install_tmp   # run the installer into a temporary folder, never straight into the final MCRv97 path
-rsync -a ~/mcr_install_tmp/v97/ "$PETPIPELINE_BASE/MCRv97/"   # copy the contents of the installer's own v97 subfolder into the MCRv97 folder the repository already ships (the trailing slashes matter: they copy the contents, not the folder itself, and unlike "mv *" they include hidden files)
+(cd ~/Downloads/MATLAB_Runtime_R2019b_Update_*_glnxa64 && ./install -mode silent -agreeToLicense yes -destinationFolder ~/mcr_install_tmp)   # run the installer from the folder where you extracted it (the * matches whatever update number you downloaded; must match exactly one folder), into a temporary folder, never straight into the final MCRv97 path
+rsync -a ~/mcr_install_tmp/v97/ pet_pipeline/MCRv97/   # copy the contents of the installer's own v97 subfolder into the MCRv97 folder the repository already ships (the trailing slashes matter: they copy the contents, not the folder itself, and unlike "mv *" they include hidden files)
 rm -rf ~/mcr_install_tmp   # remove the temporary folder
 ```
 
-Confirm the runtime lands directly at `$PETPIPELINE_BASE/MCRv97` (FreeSurfer's
+Confirm the runtime lands directly at `pet_pipeline/MCRv97` (FreeSurfer's
 Docker image expects that exact path — it is hardcoded in the script,
 see the table above, and derives from `PETPIPELINE_BASE`):
 
 ```bash
-ls $PETPIPELINE_BASE/MCRv97/bin/glnxa64/libmwlaunchermain.so
-ls $PETPIPELINE_BASE/MCRv97/runtime/glnxa64/libmwmclmcrrt.so.9.7
+ls pet_pipeline/MCRv97/bin/glnxa64/libmwlaunchermain.so
+ls pet_pipeline/MCRv97/runtime/glnxa64/libmwmclmcrrt.so.9.7
 ```
 
 Both files must exist, or `segmentBS.sh` will fail (the second one only
@@ -191,14 +180,14 @@ scheme (don't mix them within the same subject folder):
 
 ```
 # A4 convention (subject IDs like B99999999)
-$PETPIPELINE_BASE/mri_data/B99999999/B99999999_T1.nii
-$PETPIPELINE_BASE/mri_data/B99999999/A4_B99999999_MR_Flortaucipir_Br_*.nii   # FTP
-$PETPIPELINE_BASE/mri_data/B99999999/A4_B99999999_MR_FDG_Br_*.nii            # FDG
+pet_pipeline/mri_data/B99999999/B99999999_T1.nii
+pet_pipeline/mri_data/B99999999/A4_B99999999_MR_Flortaucipir_Br_*.nii   # FTP
+pet_pipeline/mri_data/B99999999/A4_B99999999_MR_FDG_Br_*.nii            # FDG
 
 # ADNI convention (subject IDs like 999_S_9999, with the ADNI Image ID)
-$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_T1.nii
-$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_FTP.nii             # or _AV1451.nii
-$PETPIPELINE_BASE/mri_data/999_S_9999/999_S_9999_I123456_FDG.nii
+pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_T1.nii
+pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_FTP.nii             # or _AV1451.nii
+pet_pipeline/mri_data/999_S_9999/999_S_9999_I123456_FDG.nii
 ```
 
 If your files use neither naming, set `PET_GLOB_FTP`/`PET_GLOB_FDG` to
@@ -248,7 +237,7 @@ the rest are printed so you can review them by hand:
 
 ```bash
 python3 code/dicom_to_nifti/dicom_to_nifti.py --indir ~/Downloads/adni_download \
-    --outdir ~/Downloads/pet_pipeline_raw --rename $PETPIPELINE_BASE/mri_data
+    --outdir ~/Downloads/pet_pipeline_raw --rename pet_pipeline/mri_data
 ```
 
 ## 8. SPM (only needed for Centiloid/amyloid)
@@ -269,28 +258,35 @@ runtime must be R2022b). This is a different runtime from the MCR v97 of section
 while installing (about 4 GB once the zips are deleted), and no root access.
 
 ```bash
-mkdir -p $PETPIPELINE_BASE/spm12_standalone/MATLAB_Runtime && cd $PETPIPELINE_BASE/spm12_standalone
+# The whole block runs inside ( ): it stops at the first error instead of carrying on
+# in the wrong folder, and your shell is left where it started, in the repository folder.
+( set -e
 
-# 1. MATLAB Runtime R2022b (3.9 GB download) -> installed into MATLAB_Runtime/R2022b
-wget -c https://ssd.mathworks.com/supportfiles/downloads/R2022b/Release/10/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2022b_Update_10_glnxa64.zip
-unzip -q MATLAB_Runtime_R2022b_Update_10_glnxa64.zip -d mcr_installer
-(cd mcr_installer && ./install -mode silent -agreeToLicense yes -destinationFolder $PETPIPELINE_BASE/spm12_standalone/MATLAB_Runtime)
+  mkdir -p pet_pipeline/spm12_standalone/MATLAB_Runtime
+  cd pet_pipeline/spm12_standalone
 
-# 2. SPM12 standalone r7771 for R2022b -> launcher lands directly in spm12_standalone/
-wget -c https://www.fil.ion.ucl.ac.uk/spm/download/restricted/utopia/spm12/spm12_r7771_Linux_R2022b.zip
-unzip -q spm12_r7771_Linux_R2022b.zip -d spm_tmp && mv spm_tmp/spm12/* . && rmdir spm_tmp/spm12 spm_tmp
-chmod +x run_spm12.sh spm12
+  # 1. MATLAB Runtime R2022b (3.9 GB download) -> installed into MATLAB_Runtime/R2022b
+  wget -c https://ssd.mathworks.com/supportfiles/downloads/R2022b/Release/10/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2022b_Update_10_glnxa64.zip
+  unzip -q MATLAB_Runtime_R2022b_Update_10_glnxa64.zip -d mcr_installer
+  (cd mcr_installer && ./install -mode silent -agreeToLicense yes -destinationFolder "$(cd ../MATLAB_Runtime && pwd)")
 
-# 3. Clean up the downloads (optional)
-rm -rf mcr_installer *.zip
+  # 2. SPM12 standalone r7771 for R2022b -> launcher lands directly in spm12_standalone/
+  wget -c https://www.fil.ion.ucl.ac.uk/spm/download/restricted/utopia/spm12/spm12_r7771_Linux_R2022b.zip
+  unzip -q spm12_r7771_Linux_R2022b.zip -d spm_tmp
+  rsync -a spm_tmp/spm12/ .            # trailing slashes: the contents, hidden files included
+  rm -rf spm_tmp
+  chmod +x run_spm12.sh spm12
+
+  # 3. Clean up the downloads (only the ones this block created)
+  rm -rf mcr_installer MATLAB_Runtime_R2022b_Update_10_glnxa64.zip spm12_r7771_Linux_R2022b.zip
+)
 ```
 
 The silent installer prints nothing for 5-10 minutes; that is normal. Check it worked (the **first** run unpacks
 SPM's archive and takes 1-2 minutes; later runs start in seconds):
 
 ```bash
-cd $PETPIPELINE_BASE/spm12_standalone
-./run_spm12.sh MATLAB_Runtime/R2022b eval "disp(spm('Ver'))"     # prints: SPM12
+(cd pet_pipeline/spm12_standalone && ./run_spm12.sh MATLAB_Runtime/R2022b eval "disp(spm('Ver'))")   # prints: SPM12
 ```
 
 If it stops with an error about a missing `libXt`, `libXext`, `libXmu`, `libXrender`, `libnsl` or `libasound`,
